@@ -54,6 +54,18 @@ The [automated scenario](../tests/test_ui.py) uses two tabs and also checks
 the stored booking via HTTP. The server rejects the stale request with
 HTTP 409. Continuous availability polling is outside this scope.
 
+## Manual result
+
+| Item | Observed |
+|---|---|
+| Environment | Chromium on Windows, two tabs on a fresh local server |
+| Conflict | After Alex booked `10:00`, Sam's open tab still showed that time until submission. The conflict message appeared on submit. |
+| Form state | `10:00 (booked)` was disabled. The time selection was cleared and the name remained `Sam`. |
+| Recovery | Sam selected `11:00` and saw `Booking confirmed`. The final booking list contained only Alex at `10:00` and Sam at `11:00`. |
+| Result | Pass |
+
+[Screenshot from a separate Playwright replay of the conflict](booking-conflict.png).
+
 # BQA-003 — Show booked times when opening the form
 
 1. On a fresh demo, book `09:00` in tab A.
@@ -67,5 +79,11 @@ Playwright verifies the booked option, the first available default, and the
 fully booked state. A separate automated case simulates an availability
 service failure and verifies that the form keeps booking disabled.
 
-The BQA-002 and BQA-003 steps above are manual checklists. Automated results
-do not count as a separate manual execution.
+## Manual result
+
+| Item | Observed |
+|---|---|
+| Environment | Chromium on Windows, fresh local server separate from BQA-002 |
+| One time booked | A newly opened tab showed `09:00 (booked)` as disabled. `10:00` was selected by default and **Book** was enabled. |
+| All times booked | After booking the remaining times and reloading, the form displayed `No times available.`. **Time** and **Book** were disabled and all three options were marked booked. |
+| Result | Pass |

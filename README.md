@@ -1,11 +1,15 @@
 # Booking QA Automation
 
+[![QA tests](https://github.com/KaczmarowskiMikolaj/booking-qa-demo/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/KaczmarowskiMikolaj/booking-qa-demo/actions/workflows/tests.yml)
+
 An independent QA portfolio project for a local consultation booking app. The
 main scenario checks what happens when two visitors choose the same time: the
 first booking is saved, the second visitor gets actionable feedback, and the
 original booking remains intact. Built with Python, pytest, and Playwright.
 
 **[Manual QA case study](docs/booking-qa.md)** · **[QA review and load test results](docs/quality-review.md)** · **[GitHub Actions](https://github.com/KaczmarowskiMikolaj/booking-qa-demo/actions)**
+
+![The booking form keeps the visitor's name, clears the selected time, and asks them to choose another time after a conflict.](docs/booking-conflict.png)
 
 ## Coverage
 
