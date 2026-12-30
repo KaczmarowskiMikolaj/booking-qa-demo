@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Booking QA Demo</title>
+<style>body{font:16px system-ui;background:#eef3f8;color:#152b40;margin:0;padding:24px}main{max-width:480px;margin:6vh auto;background:white;padding:28px;border-radius:16px;box-shadow:0 8px 32px #18345018}label,input,select,button{display:block;width:100%;box-sizing:border-box}input,select,button{font:inherit;padding:12px;margin:8px 0 18px;border:1px solid #aebdcb;border-radius:8px}button{background:#086f70;color:white;cursor:pointer}#message{min-height:1.5em}h1{margin-top:0}</style></head>
+<body><main><h1>Book a consultation</h1><p>Local QA demonstration · 100 PLN</p>
+<form id="booking"><label for="name">Your name</label><input id="name" required maxlength="80">
+<label for="slot">Time</label>
+<select id="slot" required disabled aria-describedby="availability-note"></select>
+<p id="availability-note" aria-live="polite">Checking available times…</p>
+<button type="submit" disabled>Book</button></form><p id="message" role="status" aria-live="polite"></p></main>
+<script>
+const form = document.querySelector('#booking');
+const nameInput = document.querySelector('#name');
+const timeSelect = document.querySelector('#slot');
+const bookButton = form.querySelector('button');
+const availabilityNote = document.querySelector('#availability-note');
+const message = document.querySelector('#message');
+let slots = [];
+
+function showSlots(selectedTime) {
+    const placeholder = new Option('Choose a time', '');
+    placeholder.disabled = true;
+    timeSelect.replaceChildren(placeholder);
+
+    for (const slot of slots) {
+        const label = slot.available ? slot.time : `${slot.time} (booked)`;
+        const option = new Option(label, slot.time);
+        option.disabled = !slot.available;
+        timeSelect.add(option);
+    }
+
+    const available = slots.some(slot => slot.available);
+    const canKeepSelection = slots.some(slot => slot.time === selectedTime && slot.available);
+    timeSelect.value = canKeepSelection ? selectedTime : '';
+    timeSelect.disabled = !available;
+    availabilityNote.textContent = available ? '' : 'No times available.';
+}
+
+async function loadSlots() {
+    const response = await fetch('/api/availability', { cache: 'no-store' });
+    if (!response.ok) {
+        throw new Error('Availability request failed.');
+    }
+    return response.json();
+}
+
+async function initialize() {
+    try {
+        slots = await loadSlots();
+        showSlots(slots.find(slot => slot.available)?.time);
+        bookButton.disabled = timeSelect.disabled;
+    } catch {
+        availabilityNote.textContent = 'Could not load available times. Refresh the page to try again.';
+    }
+}
+
+function markBooked(time) {
+    slots = slots.map(slot => slot.time === time ? { ...slot, available: false } : slot);
+    showSlots('');
+}
+
+form.addEventListener('submit', async event => {
+    event.preventDefault();
+    bookButton.disabled = true;
+    const time = timeSelect.value;
+    timeSelect.disabled = true;
+
+    try {
+        const response = await fetch('/api/bookings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: nameInput.value, slot: time, service: 'consultation' }),
+        });
+
+        if (response.status === 409 || response.ok) {
+            markBooked(time);
+            message.textContent = response.ok
+                ? 'Booking confirmed'
+                : 'This time was just booked. Please choose another time.';
+            try {
+                slots = await loadSlots();
+                showSlots(timeSelect.value);
+            } catch {
+                // Preserve the booking result and the known booked slot.
+            }
+        } else {
+            const data = await response.json();
+            message.textContent = data.error || 'Could not complete the booking.';
+        }
+    } catch {
+        message.textContent = 'Connection error. Please try again.';
+    } finally {
+        const available = slots.some(slot => slot.available);
+        timeSelect.disabled = !available;
+        bookButton.disabled = !available;
+    }
+});
+
+initialize();
+</script></body></html>
